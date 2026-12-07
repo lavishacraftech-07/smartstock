@@ -1,0 +1,324 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider = "sqlite"
+  url      = "file:dev.sqlite"
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+model Shop {
+  id                     String   @id @default(cuid())
+  shopDomain             String   @unique
+  name                   String?
+  email                  String?
+  currency               String   @default("USD")
+  timezone               String   @default("UTC")
+  planName               String?
+  isInstalled            Boolean  @default(true)
+  lowStockThreshold      Int      @default(10)
+  highStockThreshold     Int      @default(100)
+  deadStockDays          Int      @default(60)
+  autoSyncEnabled        Boolean  @default(true)
+  emailAlertsEnabled     Boolean  @default(true)
+  lastSyncedAt           DateTime?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  products               Product[]
+  variants               ProductVariant[]
+  inventoryRecords       InventoryRecord[]
+  thresholds             InventoryThreshold[]
+  alerts                 InventoryAlert[]
+  movements              InventoryMovement[]
+  customers              Customer[]
+  orders                 Order[]
+  demandInsights         DemandInsight[]
+  deadStockRecords       DeadStockRecord[]
+  forecastRecords        ForecastRecord[]
+  subscriptions          AppSubscription[]
+}
+
+model Product {
+  id               String   @id @default(cuid())
+  shopId           String
+  shopifyProductId String
+  title            String
+  handle           String?
+  vendor           String?
+  productType      String?
+  status           String   @default("ACTIVE")
+  imageUrl         String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  shop             Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  variants         ProductVariant[]
+  alerts           InventoryAlert[]
+  demandInsights   DemandInsight[]
+  deadStockRecords DeadStockRecord[]
+  forecastRecords  ForecastRecord[]
+
+  @@unique([shopId, shopifyProductId])
+  @@index([shopId])
+}
+
+model ProductVariant {
+  id                 String   @id @default(cuid())
+  shopId             String
+  productId          String
+  shopifyVariantId   String
+  shopifyInventoryId String?
+  title              String
+  sku                String?
+  barcode            String?
+  price              Float    @default(0)
+  compareAtPrice     Float?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  shop               Shop                @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  product            Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventoryRecords   InventoryRecord[]
+  thresholds         InventoryThreshold?
+  alerts             InventoryAlert[]
+  movements          InventoryMovement[]
+  orderItems         OrderItem[]
+  demandInsights     DemandInsight[]
+  deadStockRecords   DeadStockRecord[]
+  forecastRecords    ForecastRecord[]
+
+  @@unique([shopId, shopifyVariantId])
+  @@index([shopId])
+  @@index([productId])
+}
+
+model InventoryRecord {
+  id                String   @id @default(cuid())
+  shopId            String
+  variantId         String
+  locationId        String   @default("default")
+  locationName      String?
+  availableQuantity Int      @default(0)
+  onHandQuantity    Int      @default(0)
+  committedQuantity Int      @default(0)
+  stockStatus       String   @default("IN_STOCK") // IN_STOCK, LOW_STOCK, OUT_OF_STOCK, OVERSTOCKED, DEAD_STOCK
+  lastUpdatedAt     DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  shop              Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  variant           ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, variantId, locationId])
+  @@index([shopId, stockStatus])
+}
+
+model InventoryThreshold {
+  id                String   @id @default(cuid())
+  shopId            String
+  variantId         String   @unique
+  minStockLevel     Int      @default(10)
+  maxStockLevel     Int      @default(100)
+  deadStockDays     Int      @default(60)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  shop              Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  variant           ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([shopId])
+}
+
+model InventoryAlert {
+  id           String    @id @default(cuid())
+  shopId       String
+  productId    String
+  variantId    String?
+  alertType    String    // LOW_STOCK, HIGH_STOCK, OUT_OF_STOCK, DEAD_STOCK
+  severity     String    @default("WARNING") // INFO, WARNING, CRITICAL
+  message      String
+  isResolved   Boolean   @default(false)
+  resolvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  shop         Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  product      Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant      ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([shopId, isResolved])
+  @@index([shopId, alertType])
+}
+
+model InventoryMovement {
+  id               String   @id @default(cuid())
+  shopId           String
+  variantId        String
+  activityType     String   // STOCK_ADDED, STOCK_REDUCED, SALE, MANUAL_ADJUSTMENT, STATUS_CHANGE, SYNC
+  previousQuantity Int
+  quantityChange   Int
+  newQuantity      Int
+  note             String?
+  createdAt        DateTime @default(now())
+
+  shop             Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  variant          ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, createdAt])
+  @@index([variantId])
+}
+
+model Customer {
+  id                String   @id @default(cuid())
+  shopId            String
+  shopifyCustomerId String
+  ordersCount       Int      @default(0)
+  totalSpent        Float    @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  shop              Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  orders            Order[]
+
+  @@unique([shopId, shopifyCustomerId])
+  @@index([shopId])
+}
+
+model Order {
+  id             String   @id @default(cuid())
+  shopId         String
+  customerId     String?
+  shopifyOrderId String
+  orderNumber    String?
+  totalPrice     Float    @default(0)
+  currency       String   @default("USD")
+  financialStatus String?
+  fulfillmentStatus String?
+  processedAt    DateTime
+  createdAt      DateTime @default(now())
+
+  shop           Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  customer       Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items          OrderItem[]
+
+  @@unique([shopId, shopifyOrderId])
+  @@index([shopId, processedAt])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  variantId String?
+  sku       String?
+  title     String
+  quantity  Int
+  price     Float
+
+  order     Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([variantId])
+}
+
+model DemandInsight {
+  id                String   @id @default(cuid())
+  shopId            String
+  productId         String
+  variantId         String?
+  totalUnitsSold    Int      @default(0)
+  orderCount        Int      @default(0)
+  salesFrequency    Float    @default(0) // units per day
+  demandTrend       String   @default("STABLE") // INCREASING, DECREASING, STABLE
+  periodDays        Int      @default(30)
+  calculatedAt      DateTime @default(now())
+
+  shop              Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  product           Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant           ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([shopId, totalUnitsSold])
+}
+
+model DeadStockRecord {
+  id                String    @id @default(cuid())
+  shopId            String
+  productId         String
+  variantId         String
+  availableQuantity Int
+  estimatedValue    Float     @default(0)
+  daysSinceLastSale Int
+  lastSaleDate      DateTime?
+  inactivityTier    String    @default("60_DAYS") // 30_DAYS, 60_DAYS, 90_PLUS_DAYS
+  calculatedAt      DateTime  @default(now())
+
+  shop              Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  product           Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant           ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, variantId])
+  @@index([shopId, daysSinceLastSale])
+}
+
+model ForecastRecord {
+  id                    String   @id @default(cuid())
+  shopId                String
+  productId             String
+  variantId             String
+  averageDailySales     Float    @default(0)
+  currentStock          Int      @default(0)
+  estimatedDaysLeft     Int?
+  recommendedRestockQty Int      @default(0)
+  demandTrend           String   @default("STABLE") // INCREASING, DECREASING, STABLE
+  isPrediction          Boolean  @default(true)
+  calculatedAt          DateTime @default(now())
+
+  shop                  Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  product               Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant               ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, variantId])
+  @@index([shopId, estimatedDaysLeft])
+}
+
+model AppSubscription {
+  id                    String    @id @default(cuid())
+  shopId                String
+  shopifySubscriptionId String?   @unique
+  planName              String    @default("FREE")
+  status                String    @default("ACTIVE")
+  trialDays             Int       @default(0)
+  currentPeriodEnd      DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  shop                  Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId])
+}

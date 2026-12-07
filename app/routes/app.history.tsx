@@ -1,0 +1,135 @@
+import type { LoaderFunctionArgs } from "react-router";
+import { useLoaderData, useSearchParams } from "react-router";
+import { authenticate } from "../shopify.server";
+import prisma from "../db.server";
+import { ensureShopExists } from "../services/shop.server";
+
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  const { session } = await authenticate.admin(request);
+  const shop = await ensureShopExists(session.shop);
+
+  const url = new URL(request.url);
+  const activityFilter = url.searchParams.get("activity") ?? "ALL";
+
+  const movements = await prisma.inventoryMovement.findMany({
+    where: {
+      shopId: shop.id,
+      ...(activityFilter !== "ALL" ? { activityType: activityFilter } : {}),
+    },
+    include: {
+      variant: {
+        include: {
+          product: true,
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 150,
+  });
+
+  return { movements, activityFilter };
+};
+
+function activityTone(activityType: string) {
+  switch (activityType) {
+    case "STOCK_ADDED":
+      return "success";
+    case "STOCK_REDUCED":
+    case "SALE":
+      return "warning";
+    case "SYNC":
+      return "info";
+    default:
+      return "neutral";
+  }
+}
+
+export default function HistoryPage() {
+  const { movements, activityFilter } = useLoaderData<typeof loader>();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const updateActivity = (value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value && value !== "ALL") {
+      next.set("activity", value);
+    } else {
+      next.delete("activity");
+    }
+    setSearchParams(next);
+  };
+
+  return (
+    <s-page heading="Inventory History">
+      <s-section heading="Filter Activity">
+        <s-box padding="base" borderWidth="base" borderRadius="base">
+          <s-select
+            label="Activity Type"
+            value={activityFilter}
+            onChange={(e: any) => updateActivity(e.target.value)}
+          >
+            <option value="ALL">All Activities</option>
+            <option value="STOCK_ADDED">Stock Added</option>
+            <option value="STOCK_REDUCED">Stock Reduced</option>
+            <option value="SALE">Sale</option>
+            <option value="MANUAL_ADJUSTMENT">Manual Adjustment</option>
+            <option value="STATUS_CHANGE">Status Change</option>
+            <option value="SYNC">Shopify Sync</option>
+          </s-select>
+        </s-box>
+      </s-section>
+
+      <s-section heading={`Activity Log (${movements.length})`}>
+        {movements.length === 0 ? (
+          <s-box padding="large" borderWidth="base" borderRadius="base">
+            <s-stack direction="block" gap="small">
+              <s-heading>No inventory movements recorded</s-heading>
+              <s-text tone="neutral">
+                Stock additions, reductions, sales, and Shopify sync events will appear here.
+              </s-text>
+            </s-stack>
+          </s-box>
+        ) : (
+          <s-box borderWidth="base" borderRadius="base">
+            <s-table>
+              <s-table-header-row>
+                <s-table-header>Product</s-table-header>
+                <s-table-header>Activity</s-table-header>
+                <s-table-header format="numeric">Change</s-table-header>
+                <s-table-header format="numeric">New Qty</s-table-header>
+                <s-table-header>Note</s-table-header>
+                <s-table-header>Timestamp</s-table-header>
+              </s-table-header-row>
+              <s-table-body>
+                {movements.map((m) => (
+                  <s-table-row key={m.id}>
+                    <s-table-cell>
+                      {m.variant.product.title}
+                      {m.variant.title !== "Default Title"
+                        ? ` (${m.variant.title})`
+                        : ""}
+                    </s-table-cell>
+                    <s-table-cell>
+                      <s-badge tone={activityTone(m.activityType)}>
+                        {m.activityType.replace(/_/g, " ")}
+                      </s-badge>
+                    </s-table-cell>
+                    <s-table-cell>
+                      {m.quantityChange > 0
+                        ? `+${m.quantityChange}`
+                        : m.quantityChange}
+                    </s-table-cell>
+                    <s-table-cell>{m.newQuantity}</s-table-cell>
+                    <s-table-cell>{m.note ?? "—"}</s-table-cell>
+                    <s-table-cell>
+                      {new Date(m.createdAt).toLocaleString()}
+                    </s-table-cell>
+                  </s-table-row>
+                ))}
+              </s-table-body>
+            </s-table>
+          </s-box>
+        )}
+      </s-section>
+    </s-page>
+  );
+}

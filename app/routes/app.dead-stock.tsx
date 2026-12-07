@@ -1,0 +1,110 @@
+import type { LoaderFunctionArgs } from "react-router";
+import { useLoaderData } from "react-router";
+import { authenticate } from "../shopify.server";
+import prisma from "../db.server";
+import { ensureShopExists } from "../services/shop.server";
+
+export const loader = async ({ request }: LoaderFunctionArgs) => {
+  const { session } = await authenticate.admin(request);
+  const shop = await ensureShopExists(session.shop);
+
+  const records = await prisma.deadStockRecord.findMany({
+    where: { shopId: shop.id },
+    include: {
+      product: true,
+      variant: true,
+    },
+    orderBy: { estimatedValue: "desc" },
+  });
+
+  const totalTiedUpValue = records.reduce((sum, r) => sum + r.estimatedValue, 0);
+
+  return {
+    records,
+    totalTiedUpValue,
+    deadStockDays: shop.deadStockDays,
+  };
+};
+
+export default function DeadStockPage() {
+  const { records, totalTiedUpValue, deadStockDays } =
+    useLoaderData<typeof loader>();
+
+  return (
+    <s-page heading="Dead Stock Detection">
+      <s-button slot="primary-action" href="/app/settings">
+        Configure Inactivity Days ({deadStockDays}d)
+      </s-button>
+
+      <s-section heading="Dead Stock Summary">
+        <s-grid gridTemplateColumns="repeat(2, 1fr)" gap="base">
+          <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
+            <s-stack direction="block" gap="small">
+              <s-text tone="neutral">Dead Stock Variants</s-text>
+              <s-heading>{records.length}</s-heading>
+              <s-text tone="neutral">No sales for {deadStockDays}+ days</s-text>
+            </s-stack>
+          </s-box>
+          <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
+            <s-stack direction="block" gap="small">
+              <s-text tone="neutral">Estimated Tied-Up Value</s-text>
+              <s-heading>${totalTiedUpValue.toFixed(2)}</s-heading>
+              <s-text tone="neutral">Capital locked in slow-moving stock</s-text>
+            </s-stack>
+          </s-box>
+        </s-grid>
+      </s-section>
+
+      <s-section heading={`Inactive Products (${records.length})`}>
+        {records.length === 0 ? (
+          <s-box padding="large" borderWidth="base" borderRadius="base">
+            <s-stack direction="block" gap="small">
+              <s-heading>No dead stock detected</s-heading>
+              <s-text tone="neutral">
+                Sync your products and orders to detect items with no sales for {deadStockDays}+ days.
+              </s-text>
+            </s-stack>
+          </s-box>
+        ) : (
+          <s-box borderWidth="base" borderRadius="base">
+            <s-table>
+              <s-table-header-row>
+                <s-table-header>Product</s-table-header>
+                <s-table-header>SKU</s-table-header>
+                <s-table-header format="numeric">Available Qty</s-table-header>
+                <s-table-header format="currency">Est. Value</s-table-header>
+                <s-table-header>Last Sale</s-table-header>
+                <s-table-header>Inactivity Tier</s-table-header>
+              </s-table-header-row>
+              <s-table-body>
+                {records.map((r) => (
+                  <s-table-row key={r.id}>
+                    <s-table-cell>
+                      {r.product.title}
+                      {r.variant.title !== "Default Title"
+                        ? ` (${r.variant.title})`
+                        : ""}
+                    </s-table-cell>
+                    <s-table-cell>{r.variant.sku ?? "—"}</s-table-cell>
+                    <s-table-cell>{r.availableQuantity}</s-table-cell>
+                    <s-table-cell>${r.estimatedValue.toFixed(2)}</s-table-cell>
+                    <s-table-cell>
+                      {r.lastSaleDate
+                        ? new Date(r.lastSaleDate).toLocaleDateString()
+                        : "No recent sales"}
+                    </s-table-cell>
+                    <s-table-cell>
+                      <s-badge tone="neutral">
+                        {r.inactivityTier.replace(/_/g, " ")}
+                      </s-badge>
+                    </s-table-cell>
+                  </s-table-row>
+                ))}
+              </s-table-body>
+            </s-table>
+          </s-box>
+        )}
+      </s-section>
+    </s-page>
+  );
+}
