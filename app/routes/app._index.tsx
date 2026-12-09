@@ -56,7 +56,53 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       orderBy: { daysSinceLastSale: "desc" },
       take: 5,
     }),
+    prisma.inventoryRecord.findMany({
+      where: { shopId: shop.id },
+      select: {
+        locationId: true,
+        locationName: true,
+        availableQuantity: true,
+        stockStatus: true,
+      },
+    }),
   ]);
+
+  const locationMap = new Map<
+    string,
+    {
+      locationId: string;
+      locationName: string;
+      totalUnits: number;
+      inStock: number;
+      lowStock: number;
+      outOfStock: number;
+    }
+  >();
+
+  for (const rec of (await prisma.inventoryRecord.findMany({
+    where: { shopId: shop.id },
+    select: {
+      locationId: true,
+      locationName: true,
+      availableQuantity: true,
+      stockStatus: true,
+    },
+  }))) {
+    const key = rec.locationId;
+    const entry = locationMap.get(key) ?? {
+      locationId: key,
+      locationName: rec.locationName || "Default Location",
+      totalUnits: 0,
+      inStock: 0,
+      lowStock: 0,
+      outOfStock: 0,
+    };
+    entry.totalUnits += rec.availableQuantity;
+    if (rec.stockStatus === "IN_STOCK") entry.inStock++;
+    if (rec.stockStatus === "LOW_STOCK") entry.lowStock++;
+    if (rec.stockStatus === "OUT_OF_STOCK") entry.outOfStock++;
+    locationMap.set(key, entry);
+  }
 
   return {
     shopDomain: shop.shopDomain,
@@ -73,11 +119,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     },
     fastMoving,
     slowMoving,
+    locationSummaries: Array.from(locationMap.values()),
   };
 };
 
 export default function SmartStockDashboard() {
-  const { shopDomain, lastSyncedAt, stats, fastMoving, slowMoving } =
+  const { shopDomain, lastSyncedAt, stats, fastMoving, slowMoving, locationSummaries } =
     useLoaderData<typeof loader>();
 
   return (
@@ -193,6 +240,33 @@ export default function SmartStockDashboard() {
             </s-stack>
           </s-box>
         </s-grid>
+
+        {locationSummaries.length > 0 && (
+          <s-box padding="base" borderWidth="base" borderRadius="base">
+            <s-stack direction="block" gap="small">
+              <s-heading>Location-wise Inventory Overview</s-heading>
+              {locationSummaries.map((loc) => (
+                <s-stack
+                  key={loc.locationId}
+                  direction="inline"
+                  justifyContent="space-between"
+                >
+                  <s-text>{loc.locationName}</s-text>
+                  <s-stack direction="inline" gap="small">
+                    <s-badge tone="neutral">{loc.totalUnits} units</s-badge>
+                    <s-badge tone="success">{loc.inStock} in stock</s-badge>
+                    {loc.lowStock > 0 && (
+                      <s-badge tone="warning">{loc.lowStock} low</s-badge>
+                    )}
+                    {loc.outOfStock > 0 && (
+                      <s-badge tone="critical">{loc.outOfStock} out</s-badge>
+                    )}
+                  </s-stack>
+                </s-stack>
+              ))}
+            </s-stack>
+          </s-box>
+        )}
       </s-section>
 
       <s-section heading="Store & Sync Status">

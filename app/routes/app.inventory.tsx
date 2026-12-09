@@ -18,38 +18,48 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
   const search = url.searchParams.get("q")?.trim() ?? "";
   const statusFilter = url.searchParams.get("status") ?? "ALL";
+  const locationFilter = url.searchParams.get("location") ?? "ALL";
   const sortOrder = url.searchParams.get("sort") === "desc" ? "desc" : "asc";
 
-  const records = await prisma.inventoryRecord.findMany({
-    where: {
-      shopId: shop.id,
-      ...(statusFilter !== "ALL" ? { stockStatus: statusFilter } : {}),
-      ...(search
-        ? {
-            variant: {
-              OR: [
-                { sku: { contains: search } },
-                { title: { contains: search } },
-                { product: { title: { contains: search } } },
-              ],
-            },
-          }
-        : {}),
-    },
-    include: {
-      variant: {
-        include: {
-          product: true,
+  const [records, locations] = await Promise.all([
+    prisma.inventoryRecord.findMany({
+      where: {
+        shopId: shop.id,
+        ...(statusFilter !== "ALL" ? { stockStatus: statusFilter } : {}),
+        ...(locationFilter !== "ALL" ? { locationId: locationFilter } : {}),
+        ...(search
+          ? {
+              variant: {
+                OR: [
+                  { sku: { contains: search } },
+                  { title: { contains: search } },
+                  { product: { title: { contains: search } } },
+                ],
+              },
+            }
+          : {}),
+      },
+      include: {
+        variant: {
+          include: {
+            product: true,
+          },
         },
       },
-    },
-    orderBy: { availableQuantity: sortOrder },
-  });
+      orderBy: { availableQuantity: sortOrder },
+    }),
+    prisma.location.findMany({
+      where: { shopId: shop.id, isActive: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
 
   return {
     records,
+    locations,
     search,
     statusFilter,
+    locationFilter,
     sortOrder,
     lastSyncedAt: shop.lastSyncedAt,
   };
@@ -93,7 +103,7 @@ function formatStatusLabel(status: string) {
 }
 
 export default function InventoryPage() {
-  const { records, search, statusFilter, sortOrder } =
+  const { records, locations, search, statusFilter, locationFilter, sortOrder } =
     useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
@@ -153,6 +163,20 @@ export default function InventoryPage() {
               <option value="LOW_STOCK">Low Stock</option>
               <option value="OUT_OF_STOCK">Out of Stock</option>
               <option value="OVERSTOCKED">Overstocked</option>
+              <option value="NOT_TRACKED">Not Tracked</option>
+            </s-select>
+
+            <s-select
+              label="Location"
+              value={locationFilter}
+              onChange={(e: any) => updateFilter("location", e.target.value)}
+            >
+              <option value="ALL">All Locations</option>
+              {locations.map((loc) => (
+                <option key={loc.id} value={loc.shopifyLocationId}>
+                  {loc.name}
+                </option>
+              ))}
             </s-select>
 
             <s-select

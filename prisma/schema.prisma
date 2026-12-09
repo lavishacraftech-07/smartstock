@@ -63,6 +63,7 @@ model Shop {
   demandInsights         DemandInsight[]
   deadStockRecords       DeadStockRecord[]
   forecastRecords        ForecastRecord[]
+  locations              Location[]
   subscriptions          AppSubscription[]
 }
 
@@ -96,6 +97,7 @@ model ProductVariant {
   productId          String
   shopifyVariantId   String
   shopifyInventoryId String?
+  tracked            Boolean  @default(true)
   title              String
   sku                String?
   barcode            String?
@@ -138,6 +140,27 @@ model InventoryRecord {
 
   @@unique([shopId, variantId, locationId])
   @@index([shopId, stockStatus])
+  @@index([shopId, locationId])
+}
+
+model Location {
+  id                String   @id @default(cuid())
+  shopId            String
+  shopifyLocationId String
+  name              String
+  address1          String?
+  city              String?
+  province          String?
+  country           String?
+  zip               String?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  shop              Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, shopifyLocationId])
+  @@index([shopId, isActive])
 }
 
 model InventoryThreshold {
@@ -181,6 +204,8 @@ model InventoryMovement {
   id               String   @id @default(cuid())
   shopId           String
   variantId        String
+  locationId       String?
+  locationName     String?
   activityType     String   // STOCK_ADDED, STOCK_REDUCED, SALE, MANUAL_ADJUSTMENT, STATUS_CHANGE, SYNC
   previousQuantity Int
   quantityChange   Int

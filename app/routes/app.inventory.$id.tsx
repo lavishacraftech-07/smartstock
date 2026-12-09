@@ -29,7 +29,7 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
 };
 
 export const action = async ({ request, params }: ActionFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   const shop = await ensureShopExists(session.shop);
   const formData = await request.formData();
 
@@ -40,21 +40,86 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
     return { error: "Missing variant ID" };
   }
 
+  const variant = await prisma.productVariant.findFirst({
+    where: {
+      id: variantId,
+      shopId: shop.id,
+      ...(params.id ? { productId: params.id } : {}),
+    },
+    select: { id: true, tracked: true, shopifyInventoryId: true },
+  });
+
+  if (!variant) {
+    return { error: "Variant not found or unauthorized" };
+  }
+
   if (intent === "adjust_stock") {
     const newQuantity = Math.max(0, Number(formData.get("newQuantity") ?? 0));
+    const locationId = String(formData.get("locationId") ?? "default");
     const note = String(formData.get("note") ?? "Manual adjustment").trim();
 
-    const record = await prisma.inventoryRecord.findFirst({
-      where: { shopId: shop.id, variantId },
+    if (
+      variant.shopifyInventoryId &&
+      locationId &&
+      locationId !== "default" &&
+      variant.tracked
+    ) {
+      const mutationRes = await admin.graphql(
+        `#graphql
+        mutation SmartStockSetInventory($input: InventorySetQuantitiesInput!) {
+          inventorySetQuantities(input: $input) {
+            userErrors {
+              field
+              message
+            }
+          }
+        }`,
+        {
+          variables: {
+            input: {
+              name: "available",
+              reason: "correction",
+              ignoreCompareQuantity: true,
+              quantities: [
+                {
+                  inventoryItemId: variant.shopifyInventoryId,
+                  locationId,
+                  quantity: newQuantity,
+                },
+              ],
+            },
+          },
+        },
+      );
+      const mutationJson = (await mutationRes.json()) as any;
+      const userErrors =
+        mutationJson.data?.inventorySetQuantities?.userErrors ?? [];
+      if (userErrors.length > 0) {
+        return {
+          error: `Shopify inventory update failed: ${userErrors
+            .map((e: any) => e.message)
+            .join("; ")}`,
+        };
+      }
+    }
+
+    const record = await prisma.inventoryRecord.findUnique({
+      where: {
+        shopId_variantId_locationId: {
+          shopId: shop.id,
+          variantId: variant.id,
+          locationId,
+        },
+      },
     });
 
-    const threshold = await prisma.inventoryThreshold.findUnique({
-      where: { variantId },
+    const threshold = await prisma.inventoryThreshold.findFirst({
+      where: { variantId: variant.id, shopId: shop.id },
     });
 
     const minLevel = threshold?.minStockLevel ?? shop.lowStockThreshold;
     const maxLevel = threshold?.maxStockLevel ?? shop.highStockThreshold;
-    const stockStatus = computeStockStatus(newQuantity, minLevel, maxLevel);
+    const stockStatus = computeStockStatus(newQuantity, minLevel, maxLevel, variant.tracked);
 
     const prevQty = record?.availableQuantity ?? 0;
 
@@ -83,7 +148,9 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
     await prisma.inventoryMovement.create({
       data: {
         shopId: shop.id,
-        variantId,
+        variantId: variant.id,
+        locationId,
+        locationName: record?.locationName ?? "Default Location",
         activityType: "MANUAL_ADJUSTMENT",
         previousQuantity: prevQty,
         quantityChange: newQuantity - prevQty,
@@ -104,18 +171,37 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
     const deadStockDays = Math.max(1, Number(formData.get("deadStockDays") ?? shop.deadStockDays));
 
     await prisma.inventoryThreshold.upsert({
-      where: { variantId },
+      where: { variantId: variant.id },
       update: { minStockLevel, maxStockLevel, deadStockDays },
       create: {
         shopId: shop.id,
-        variantId,
+        variantId: variant.id,
         minStockLevel,
         maxStockLevel,
         deadStockDays,
       },
     });
 
-    return { saved: "Custom variant thresholds saved." };
+    const records = await prisma.inventoryRecord.findMany({
+      where: { shopId: shop.id, variantId: variant.id },
+    });
+
+    for (const rec of records) {
+      const nextStatus = computeStockStatus(
+        rec.availableQuantity,
+        minStockLevel,
+        maxStockLevel,
+        variant.tracked,
+      );
+      if (nextStatus !== rec.stockStatus) {
+        await prisma.inventoryRecord.update({
+          where: { id: rec.id },
+          data: { stockStatus: nextStatus, lastUpdatedAt: new Date() },
+        });
+      }
+    }
+
+    return { saved: "Custom variant thresholds saved and stock status updated." };
   }
 
   return { error: "Unknown action" };

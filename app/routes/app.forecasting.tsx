@@ -27,7 +27,10 @@ export default function ForecastingPage() {
   return (
     <s-page heading="Inventory Forecasting">
       <s-banner tone="info">
-        Forecasts are rule-based predictions calculated from your last 30 days of Shopify sales velocity and should be used as planning estimates rather than guaranteed outcomes.
+        Forecasts are shop-wide estimates (location-level sales attribution is not assumed):{" "}
+        <strong>Avg Daily Sales</strong> = 30-day units sold ÷ 30;{" "}
+        <strong>Est. Days Left</strong> = current available stock ÷ Avg Daily Sales;{" "}
+        <strong>Recommended Restock (30d)</strong> = max(0, ceil(Avg Daily Sales × 30 − current stock)).
       </s-banner>
 
       <s-section heading={`Restock Predictions (${forecasts.length})`}>

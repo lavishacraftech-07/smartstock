@@ -3,6 +3,7 @@ import { Form, useActionData, useLoaderData, useNavigation } from "react-router"
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import { ensureShopExists } from "../services/shop.server";
+import { computeStockStatus } from "../services/inventory-sync.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -45,6 +46,35 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       emailAlertsEnabled,
     },
   });
+
+  const records = await prisma.inventoryRecord.findMany({
+    where: { shopId: shop.id },
+    include: {
+      variant: {
+        select: {
+          tracked: true,
+          thresholds: true,
+        },
+      },
+    },
+  });
+
+  for (const rec of records) {
+    const minLevel = rec.variant.thresholds?.minStockLevel ?? lowStockThreshold;
+    const maxLevel = rec.variant.thresholds?.maxStockLevel ?? highStockThreshold;
+    const nextStatus = computeStockStatus(
+      rec.availableQuantity,
+      minLevel,
+      maxLevel,
+      rec.variant.tracked,
+    );
+    if (nextStatus !== rec.stockStatus) {
+      await prisma.inventoryRecord.update({
+        where: { id: rec.id },
+        data: { stockStatus: nextStatus, lastUpdatedAt: new Date() },
+      });
+    }
+  }
 
   return { saved: true };
 };

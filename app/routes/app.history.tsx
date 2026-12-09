@@ -10,24 +10,32 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   const url = new URL(request.url);
   const activityFilter = url.searchParams.get("activity") ?? "ALL";
+  const locationFilter = url.searchParams.get("location") ?? "ALL";
 
-  const movements = await prisma.inventoryMovement.findMany({
-    where: {
-      shopId: shop.id,
-      ...(activityFilter !== "ALL" ? { activityType: activityFilter } : {}),
-    },
-    include: {
-      variant: {
-        include: {
-          product: true,
+  const [movements, locations] = await Promise.all([
+    prisma.inventoryMovement.findMany({
+      where: {
+        shopId: shop.id,
+        ...(activityFilter !== "ALL" ? { activityType: activityFilter } : {}),
+        ...(locationFilter !== "ALL" ? { locationId: locationFilter } : {}),
+      },
+      include: {
+        variant: {
+          include: {
+            product: true,
+          },
         },
       },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 150,
-  });
+      orderBy: { createdAt: "desc" },
+      take: 150,
+    }),
+    prisma.location.findMany({
+      where: { shopId: shop.id, isActive: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
 
-  return { movements, activityFilter };
+  return { movements, locations, activityFilter, locationFilter };
 };
 
 function activityTone(activityType: string) {
@@ -45,15 +53,16 @@ function activityTone(activityType: string) {
 }
 
 export default function HistoryPage() {
-  const { movements, activityFilter } = useLoaderData<typeof loader>();
+  const { movements, locations, activityFilter, locationFilter } =
+    useLoaderData<typeof loader>();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const updateActivity = (value: string) => {
+  const updateFilter = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams);
     if (value && value !== "ALL") {
-      next.set("activity", value);
+      next.set(key, value);
     } else {
-      next.delete("activity");
+      next.delete(key);
     }
     setSearchParams(next);
   };
@@ -62,19 +71,34 @@ export default function HistoryPage() {
     <s-page heading="Inventory History">
       <s-section heading="Filter Activity">
         <s-box padding="base" borderWidth="base" borderRadius="base">
-          <s-select
-            label="Activity Type"
-            value={activityFilter}
-            onChange={(e: any) => updateActivity(e.target.value)}
-          >
-            <option value="ALL">All Activities</option>
-            <option value="STOCK_ADDED">Stock Added</option>
-            <option value="STOCK_REDUCED">Stock Reduced</option>
-            <option value="SALE">Sale</option>
-            <option value="MANUAL_ADJUSTMENT">Manual Adjustment</option>
-            <option value="STATUS_CHANGE">Status Change</option>
-            <option value="SYNC">Shopify Sync</option>
-          </s-select>
+          <s-stack direction="inline" gap="base">
+            <s-select
+              label="Activity Type"
+              value={activityFilter}
+              onChange={(e: any) => updateFilter("activity", e.target.value)}
+            >
+              <option value="ALL">All Activities</option>
+              <option value="STOCK_ADDED">Stock Added</option>
+              <option value="STOCK_REDUCED">Stock Reduced</option>
+              <option value="SALE">Sale</option>
+              <option value="MANUAL_ADJUSTMENT">Manual Adjustment</option>
+              <option value="STATUS_CHANGE">Status Change</option>
+              <option value="SYNC">Shopify Sync</option>
+            </s-select>
+
+            <s-select
+              label="Location"
+              value={locationFilter}
+              onChange={(e: any) => updateFilter("location", e.target.value)}
+            >
+              <option value="ALL">All Locations</option>
+              {locations.map((loc) => (
+                <option key={loc.id} value={loc.shopifyLocationId}>
+                  {loc.name}
+                </option>
+              ))}
+            </s-select>
+          </s-stack>
         </s-box>
       </s-section>
 

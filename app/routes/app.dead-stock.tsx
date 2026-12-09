@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { useLoaderData } from "react-router";
+import { useLoaderData, useSearchParams } from "react-router";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import { ensureShopExists } from "../services/shop.server";
@@ -8,8 +8,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const shop = await ensureShopExists(session.shop);
 
+  const url = new URL(request.url);
+  const daysParam = Number(url.searchParams.get("days"));
+  const minDays =
+    [30, 60, 90, 180].includes(daysParam) ? daysParam : shop.deadStockDays;
+
   const records = await prisma.deadStockRecord.findMany({
-    where: { shopId: shop.id },
+    where: {
+      shopId: shop.id,
+      daysSinceLastSale: { gte: minDays },
+    },
     include: {
       product: true,
       variant: true,
@@ -23,18 +31,48 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     records,
     totalTiedUpValue,
     deadStockDays: shop.deadStockDays,
+    minDays,
   };
 };
 
 export default function DeadStockPage() {
-  const { records, totalTiedUpValue, deadStockDays } =
+  const { records, totalTiedUpValue, deadStockDays, minDays } =
     useLoaderData<typeof loader>();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const updateDays = (value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value && Number(value) !== deadStockDays) {
+      next.set("days", value);
+    } else {
+      next.delete("days");
+    }
+    setSearchParams(next);
+  };
 
   return (
     <s-page heading="Dead Stock Detection">
       <s-button slot="primary-action" href="/app/settings">
         Configure Inactivity Days ({deadStockDays}d)
       </s-button>
+
+      <s-section heading="Filter by Inactivity Period">
+        <s-box padding="base" borderWidth="base" borderRadius="base">
+          <s-select
+            label="Minimum Days Since Last Sale"
+            value={String(minDays)}
+            onChange={(e: any) => updateDays(e.target.value)}
+          >
+            <option value={String(deadStockDays)}>
+              Default ({deadStockDays} days)
+            </option>
+            <option value="30">30+ days</option>
+            <option value="60">60+ days</option>
+            <option value="90">90+ days</option>
+            <option value="180">180+ days</option>
+          </s-select>
+        </s-box>
+      </s-section>
 
       <s-section heading="Dead Stock Summary">
         <s-grid gridTemplateColumns="repeat(2, 1fr)" gap="base">
