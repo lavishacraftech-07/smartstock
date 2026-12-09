@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "cba224b4f464392577d52e087b9a5143"
-application_url = "https://example.com"
+application_url = "https://smartstock-orcin-rho.vercel.app"
 embedded = true
 name = "smartstock"
 
@@ -29,8 +29,7 @@ api_version = "2027-01"
   compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
 
 [auth]
-redirect_urls = [ "https://example.com/api/auth" ]
+redirect_urls = [ "https://smartstock-orcin-rho.vercel.app/api/auth" ]
 
 [build]
-include_config_on_deploy = true
 automatically_update_urls_on_dev = true
