@@ -21,34 +21,59 @@ export default function App() {
   return (
     <div className={styles.index}>
       <div className={styles.content}>
-        <h1 className={styles.heading}>A short heading about [your app]</h1>
-        <p className={styles.text}>
-          A tagline about [your app] that describes your value proposition.
-        </p>
+        <div className={styles.hero}>
+          <span className={styles.badge}>Shopify Inventory Intelligence</span>
+          <h1 className={styles.heading}>SmartStock</h1>
+          <p className={styles.text}>
+            Real-time inventory tracking, low-stock alerts, dead-stock
+            detection, and demand forecasting for your Shopify store.
+          </p>
+        </div>
+
         {showForm && (
-          <Form className={styles.form} method="post" action="/auth/login">
-            <label className={styles.label}>
-              <span>Shop domain</span>
-              <input className={styles.input} type="text" name="shop" />
-              <span>e.g: my-shop-domain.myshopify.com</span>
-            </label>
-            <button className={styles.button} type="submit">
-              Log in
-            </button>
-          </Form>
+          <div className={styles.card}>
+            <Form className={styles.form} method="post" action="/auth/login">
+              <label className={styles.label}>
+                <span className={styles.labelTitle}>Store domain</span>
+                <input
+                  className={styles.input}
+                  type="text"
+                  name="shop"
+                  placeholder="my-store.myshopify.com"
+                  required
+                />
+                <span className={styles.hint}>
+                  Enter your Shopify store domain to open SmartStock
+                </span>
+              </label>
+              <button className={styles.button} type="submit">
+                Connect Store
+              </button>
+            </Form>
+          </div>
         )}
+
         <ul className={styles.list}>
-          <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+          <li className={styles.featureCard}>
+            <div className={styles.featureTitle}>Low &amp; Out-of-Stock Alerts</div>
+            <p className={styles.featureDesc}>
+              Get instant visibility into products dropping below minimum
+              thresholds before you lose sales.
+            </p>
           </li>
-          <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+          <li className={styles.featureCard}>
+            <div className={styles.featureTitle}>Dead Stock &amp; Demand Insights</div>
+            <p className={styles.featureDesc}>
+              Spot slow-moving inventory and track fast-moving products across
+              all your Shopify locations.
+            </p>
           </li>
-          <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+          <li className={styles.featureCard}>
+            <div className={styles.featureTitle}>Inventory Forecasting</div>
+            <p className={styles.featureDesc}>
+              Estimate days of stock remaining based on real order velocity and
+              recent sales trends.
+            </p>
           </li>
         </ul>
       </div>
