@@ -28,7 +28,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export default function App() {
   const { showForm, connectedShop } = useLoaderData<typeof loader>();
-  const [showSwitchForm, setShowSwitchForm] = useState(false);
   const [shopInput, setShopInput] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -86,101 +85,63 @@ export default function App() {
           </p>
         </section>
 
-        {connectedShop && !showSwitchForm ? (
+        {showForm && (
           <section className={styles.card}>
-            <div className={styles.connectedBox}>
-              <div className={styles.connectedInfo}>
+            {connectedShop && (
+              <div style={{ marginBottom: "0.85rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
                 <span className={styles.connectedBadge}>
                   <span className={styles.badgeDot} />
-                  Connected
+                  Last connected: {connectedShop.shopDomain}
                 </span>
-                <div className={styles.connectedName}>
-                  {connectedShop.name || connectedShop.shopDomain}
-                </div>
-                <div className={styles.connectedDomain}>
-                  {connectedShop.shopDomain}
-                </div>
               </div>
-              <div className={styles.connectedActions}>
-                <Form method="post" action="/auth/login">
-                  <input type="hidden" name="shop" value={connectedShop.shopDomain} />
-                  <button className={styles.button} type="submit">
-                    Continue to Dashboard
-                    <span className={styles.buttonArrow} aria-hidden="true">→</span>
-                  </button>
-                </Form>
-                {showForm && (
-                  <button
-                    type="button"
-                    className={styles.secondaryLink}
-                    onClick={() => setShowSwitchForm(true)}
-                  >
-                    Connect a different store
-                  </button>
+            )}
+            <Form
+              className={styles.form}
+              method="post"
+              action="/auth/login"
+              onSubmit={handleSubmit}
+            >
+              <label className={styles.label}>
+                <span className={styles.labelTitle}>Connect your Shopify store</span>
+                <div className={styles.inputWrapper}>
+                  <span className={styles.inputIcon} aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      <path
+                        d="M3 9L5 4H19L21 9M3 9V20H21V9M3 9H21M9 14H15"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                  <input
+                    className={styles.input}
+                    type="text"
+                    name="shop"
+                    value={shopInput}
+                    onChange={(e) => {
+                      setShopInput(e.target.value);
+                      if (validationError) setValidationError(null);
+                    }}
+                    placeholder="my-store.myshopify.com"
+                    required
+                  />
+                </div>
+                {validationError ? (
+                  <span className={styles.errorText}>{validationError}</span>
+                ) : (
+                  <span className={styles.hint}>
+                    Enter your <code>.myshopify.com</code> domain to launch SmartStock
+                  </span>
                 )}
-              </div>
-            </div>
+              </label>
+              <button className={styles.button} type="submit">
+                Connect Store
+                <span className={styles.buttonArrow} aria-hidden="true">→</span>
+              </button>
+            </Form>
           </section>
-        ) : (
-          showForm && (
-            <section className={styles.card}>
-              <Form
-                className={styles.form}
-                method="post"
-                action="/auth/login"
-                onSubmit={handleSubmit}
-              >
-                <label className={styles.label}>
-                  <span className={styles.labelTitle}>Connect your Shopify store</span>
-                  <div className={styles.inputWrapper}>
-                    <span className={styles.inputIcon} aria-hidden="true">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                        <path
-                          d="M3 9L5 4H19L21 9M3 9V20H21V9M3 9H21M9 14H15"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </span>
-                    <input
-                      className={styles.input}
-                      type="text"
-                      name="shop"
-                      value={shopInput}
-                      onChange={(e) => {
-                        setShopInput(e.target.value);
-                        if (validationError) setValidationError(null);
-                      }}
-                      placeholder="my-store.myshopify.com"
-                      required
-                    />
-                  </div>
-                  {validationError ? (
-                    <span className={styles.errorText}>{validationError}</span>
-                  ) : (
-                    <span className={styles.hint}>
-                      Enter your <code>.myshopify.com</code> domain to launch SmartStock
-                    </span>
-                  )}
-                </label>
-                <button className={styles.button} type="submit">
-                  Connect Store
-                  <span className={styles.buttonArrow} aria-hidden="true">→</span>
-                </button>
-              </Form>
-              {connectedShop && (
-                <button
-                  type="button"
-                  className={styles.secondaryLink}
-                  onClick={() => setShowSwitchForm(false)}
-                >
-                  ← Back to {connectedShop.shopDomain}
-                </button>
-              )}
-            </section>
-          )
         )}
 
         <ul className={styles.list}>
