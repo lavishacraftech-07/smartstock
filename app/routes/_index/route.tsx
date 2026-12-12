@@ -14,11 +14,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     throw redirect(`/app?${url.searchParams.toString()}`);
   }
 
-  const installedShop = await prisma.shop.findFirst({
-    where: { isInstalled: true },
-    orderBy: { updatedAt: "desc" },
-    select: { shopDomain: true, name: true },
-  });
+  let installedShop: { shopDomain: string; name: string | null } | null = null;
+  try {
+    installedShop = await prisma.shop.findFirst({
+      where: { isInstalled: true },
+      orderBy: { updatedAt: "desc" },
+      select: { shopDomain: true, name: true },
+    });
+  } catch {
+    // Gracefully fall back if database is waking up
+  }
 
   return {
     showForm: Boolean(login),
