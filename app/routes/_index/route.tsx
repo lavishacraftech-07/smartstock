@@ -102,13 +102,13 @@ export default function App() {
                 </div>
               </div>
               <div className={styles.connectedActions}>
-                <a
-                  className={styles.button}
-                  href={`/app?shop=${encodeURIComponent(connectedShop.shopDomain)}`}
-                >
-                  Continue to Dashboard
-                  <span className={styles.buttonArrow} aria-hidden="true">→</span>
-                </a>
+                <Form method="post" action="/auth/login">
+                  <input type="hidden" name="shop" value={connectedShop.shopDomain} />
+                  <button className={styles.button} type="submit">
+                    Continue to Dashboard
+                    <span className={styles.buttonArrow} aria-hidden="true">→</span>
+                  </button>
+                </Form>
                 {showForm && (
                   <button
                     type="button"
