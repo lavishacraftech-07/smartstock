@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { LoaderFunctionArgs } from "react-router";
-import { redirect, Form, useLoaderData } from "react-router";
+import { redirect, useLoaderData } from "react-router";
 
 import { login } from "../../shopify.server";
 import prisma from "../../db.server";
@@ -100,7 +100,7 @@ export default function App() {
                 </span>
               </div>
             )}
-            <Form
+            <form
               className={styles.form}
               method="post"
               action="/auth/login"
@@ -145,7 +145,7 @@ export default function App() {
                 Connect Store
                 <span className={styles.buttonArrow} aria-hidden="true">→</span>
               </button>
-            </Form>
+            </form>
           </section>
         )}
 
