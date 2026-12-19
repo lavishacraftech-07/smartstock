@@ -1,35 +1,35 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "cba224b4f464392577d52e087b9a5143"
+name = "smartstock"
 application_url = "https://smartstock-orcin-rho.vercel.app"
 embedded = true
-name = "smartstock"
 
-[access_scopes]
-# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "read_products,read_inventory,write_inventory,read_orders,read_locations"
+[build]
+automatically_update_urls_on_dev = true
 
 [webhooks]
 api_version = "2027-01"
 
   [[webhooks.subscriptions]]
-  uri = "/webhooks/app/uninstalled"
-  topics = [ "app/uninstalled" ]
-
-  [[webhooks.subscriptions]]
-  uri = "/webhooks/app/scopes_update"
-  topics = [ "app/scopes_update" ]
-
-  [[webhooks.subscriptions]]
-  uri = "/webhooks/inventory_levels/update"
+  uri = "https://smartstock-orcin-rho.vercel.app/webhooks/inventory_levels/update"
   topics = [ "inventory_levels/update" ]
 
   [[webhooks.subscriptions]]
-  uri = "/webhooks/compliance"
+  uri = "https://smartstock-orcin-rho.vercel.app/webhooks/compliance"
   compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+
+  [[webhooks.subscriptions]]
+  uri = "https://smartstock-orcin-rho.vercel.app/webhooks/app/uninstalled"
+  topics = [ "app/uninstalled" ]
+
+  [[webhooks.subscriptions]]
+  uri = "https://smartstock-orcin-rho.vercel.app/webhooks/app/scopes_update"
+  topics = [ "app/scopes_update" ]
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "read_inventory,read_locations,read_orders,read_products,write_inventory,write_products"
 
 [auth]
 redirect_urls = [ "https://smartstock-orcin-rho.vercel.app/api/auth" ]
-
-[build]
-automatically_update_urls_on_dev = true

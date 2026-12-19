@@ -164,6 +164,7 @@ export default function InventoryPage() {
               <option value="OUT_OF_STOCK">Out of Stock</option>
               <option value="OVERSTOCKED">Overstocked</option>
               <option value="NOT_TRACKED">Not Tracked</option>
+              <option value="NOT_TRACKED">Not Tracked</option>
             </s-select>
 
             <s-select

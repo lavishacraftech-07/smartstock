@@ -64,6 +64,7 @@ const PRODUCTS_SYNC_QUERY = `#graphql
           vendor
           productType
           status
+          isGiftCard
           featuredMedia {
             preview {
               image {
@@ -263,6 +264,7 @@ export async function syncShopInventory(
 
     for (const edge of productsData.edges ?? []) {
       const p = edge.node;
+      if (p.isGiftCard) continue;
       const imageUrl = p.featuredMedia?.preview?.image?.url ?? null;
 
       const product = await prisma.product.upsert({
