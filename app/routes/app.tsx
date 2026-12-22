@@ -27,6 +27,7 @@ export default function App() {
         <s-link href="/app/dead-stock">Dead Stock</s-link>
         <s-link href="/app/forecasting">Forecasting</s-link>
         <s-link href="/app/history">Inventory History</s-link>
+        <s-link href="/app/pricing">Pricing</s-link>
         <s-link href="/app/settings">Settings</s-link>
       </s-app-nav>
       <Outlet />
