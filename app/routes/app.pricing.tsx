@@ -9,6 +9,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { ensureShopExists } from "../services/shop.server";
 import {
+  cancelShopifySubscription,
   createShopifySubscription,
   syncActiveSubscriptionFromShopify,
 } from "../services/billing.server";
@@ -33,13 +34,26 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
-  await ensureShopExists(session.shop);
+  const shop = await ensureShopExists(session.shop);
 
   const formData = await request.formData();
   const planKey = String(formData.get("planKey") ?? "") as PlanKey;
   const interval = (String(formData.get("interval") ?? "monthly") === "yearly"
     ? "yearly"
     : "monthly") as BillingInterval;
+
+  if (planKey === "FREE") {
+    try {
+      await cancelShopifySubscription(admin, shop.id);
+      return { confirmationUrl: null, downgraded: true, error: null };
+    } catch (err: any) {
+      return {
+        confirmationUrl: null,
+        downgraded: false,
+        error: err?.message ?? "Failed to cancel subscription.",
+      };
+    }
+  }
 
   const appUrl = (process.env.SHOPIFY_APP_URL || new URL(request.url).origin).replace(
     /\/+$/,
@@ -54,10 +68,11 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       interval,
       returnUrl,
     );
-    return { confirmationUrl, error: null };
+    return { confirmationUrl, downgraded: false, error: null };
   } catch (err: any) {
     return {
       confirmationUrl: null,
+      downgraded: false,
       error: err?.message ?? "Failed to start Shopify billing.",
     };
   }
@@ -78,6 +93,11 @@ export default function PricingPage() {
 
   return (
     <s-page heading="SmartStock Pricing">
+      {actionData?.downgraded && (
+        <s-banner tone="success">
+          Your paid subscription has been cancelled. You are now on the Free plan.
+        </s-banner>
+      )}
       {actionData?.error && (
         <s-banner tone="critical">Billing error: {actionData.error}</s-banner>
       )}
@@ -287,9 +307,9 @@ export default function PricingPage() {
                 </s-stack>
 
                 <div style={{ marginTop: "20px" }}>
-                  {isCurrent || plan.key === "FREE" ? (
+                  {isCurrent ? (
                     <s-button variant="secondary" disabled>
-                      {isCurrent ? "Current Plan" : "Included"}
+                      Current Plan
                     </s-button>
                   ) : (
                     <Form method="post">
@@ -300,7 +320,11 @@ export default function PricingPage() {
                         variant={isRecommended ? "primary" : "secondary"}
                         disabled={isSubmitting}
                       >
-                        {isSubmitting ? "Redirecting..." : plan.ctaLabel}
+                        {isSubmitting
+                          ? "Processing..."
+                          : plan.key === "FREE"
+                            ? "Downgrade to Free"
+                            : plan.ctaLabel}
                       </s-button>
                     </Form>
                   )}

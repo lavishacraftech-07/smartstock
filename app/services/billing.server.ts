@@ -18,6 +18,21 @@ const ACTIVE_SUBSCRIPTIONS_QUERY = `#graphql
   }
 `;
 
+const CANCEL_SUBSCRIPTION_MUTATION = `#graphql
+  mutation SmartStockCancelSubscription($id: ID!) {
+    appSubscriptionCancel(id: $id) {
+      userErrors {
+        field
+        message
+      }
+      appSubscription {
+        id
+        status
+      }
+    }
+  }
+`;
+
 const CREATE_SUBSCRIPTION_MUTATION = `#graphql
   mutation SmartStockCreateSubscription(
     $name: String!
@@ -116,11 +131,15 @@ export async function createShopifySubscription(
   const shopifyInterval = interval === "yearly" ? "ANNUAL" : "EVERY_30_DAYS";
   const subscriptionName = `SmartStock ${plan.name} (${interval === "yearly" ? "Yearly" : "Monthly"})`;
 
+  const isTestBilling =
+    process.env.SHOPIFY_BILLING_TEST !== "false" ||
+    process.env.NODE_ENV !== "production";
+
   const res = await admin.graphql(CREATE_SUBSCRIPTION_MUTATION, {
     variables: {
       name: subscriptionName,
       returnUrl,
-      test: process.env.NODE_ENV !== "production",
+      test: isTestBilling,
       lineItems: [
         {
           plan: {
@@ -150,4 +169,36 @@ export async function createShopifySubscription(
   }
 
   return result.confirmationUrl;
+}
+
+export async function cancelShopifySubscription(
+  admin: AdminGraphQLClient,
+  shopId: string,
+): Promise<void> {
+  const active = await prisma.appSubscription.findFirst({
+    where: { shopId, status: "ACTIVE" },
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (!active?.shopifySubscriptionId) {
+    await prisma.appSubscription.updateMany({
+      where: { shopId, status: "ACTIVE" },
+      data: { status: "CANCELLED" },
+    });
+    return;
+  }
+
+  const res = await admin.graphql(CANCEL_SUBSCRIPTION_MUTATION, {
+    variables: { id: active.shopifySubscriptionId },
+  });
+  const json = (await res.json()) as any;
+  const userErrors = json.data?.appSubscriptionCancel?.userErrors ?? [];
+  if (userErrors.length > 0) {
+    throw new Error(userErrors.map((e: any) => e.message).join("; "));
+  }
+
+  await prisma.appSubscription.updateMany({
+    where: { shopId, status: "ACTIVE" },
+    data: { status: "CANCELLED" },
+  });
 }

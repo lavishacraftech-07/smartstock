@@ -3,6 +3,8 @@ import { useLoaderData, useSearchParams } from "react-router";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import { ensureShopExists } from "../services/shop.server";
+import { requirePlanAccess } from "../services/plan.server";
+import { UpgradePrompt } from "../components/UpgradePrompt";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -11,6 +13,18 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
   const activityFilter = url.searchParams.get("activity") ?? "ALL";
   const locationFilter = url.searchParams.get("location") ?? "ALL";
+
+  const { allowed, currentPlan } = await requirePlanAccess(shop.id, "PRO");
+  if (!allowed) {
+    return {
+      allowed: false as const,
+      currentPlan,
+      movements: [],
+      locations: [],
+      activityFilter,
+      locationFilter,
+    };
+  }
 
   const [movements, locations] = await Promise.all([
     prisma.inventoryMovement.findMany({
@@ -35,7 +49,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     }),
   ]);
 
-  return { movements, locations, activityFilter, locationFilter };
+  return { allowed: true as const, currentPlan, movements, locations, activityFilter, locationFilter };
 };
 
 function activityTone(activityType: string) {
@@ -53,9 +67,21 @@ function activityTone(activityType: string) {
 }
 
 export default function HistoryPage() {
-  const { movements, locations, activityFilter, locationFilter } =
+  const { allowed, currentPlan, movements, locations, activityFilter, locationFilter } =
     useLoaderData<typeof loader>();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  if (!allowed) {
+    return (
+      <s-page heading="Inventory History">
+        <UpgradePrompt
+          featureName="Inventory History"
+          requiredPlan="PRO"
+          currentPlan={currentPlan}
+        />
+      </s-page>
+    );
+  }
 
   const updateFilter = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams);

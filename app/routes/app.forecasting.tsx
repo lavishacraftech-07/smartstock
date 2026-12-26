@@ -3,10 +3,17 @@ import { useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import { ensureShopExists } from "../services/shop.server";
+import { requirePlanAccess } from "../services/plan.server";
+import { UpgradePrompt } from "../components/UpgradePrompt";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const shop = await ensureShopExists(session.shop);
+
+  const { allowed, currentPlan } = await requirePlanAccess(shop.id, "BUSINESS");
+  if (!allowed) {
+    return { allowed: false as const, currentPlan, forecasts: [] };
+  }
 
   const forecasts = await prisma.forecastRecord.findMany({
     where: { shopId: shop.id },
@@ -18,11 +25,23 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     take: 100,
   });
 
-  return { forecasts };
+  return { allowed: true as const, currentPlan, forecasts };
 };
 
 export default function ForecastingPage() {
-  const { forecasts } = useLoaderData<typeof loader>();
+  const { allowed, currentPlan, forecasts } = useLoaderData<typeof loader>();
+
+  if (!allowed) {
+    return (
+      <s-page heading="Inventory Forecasting">
+        <UpgradePrompt
+          featureName="Inventory Forecasting"
+          requiredPlan="BUSINESS"
+          currentPlan={currentPlan}
+        />
+      </s-page>
+    );
+  }
 
   return (
     <s-page heading="Inventory Forecasting">

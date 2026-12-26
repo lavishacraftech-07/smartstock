@@ -27,9 +27,13 @@ api_version = "2027-01"
   uri = "https://smartstock-orcin-rho.vercel.app/webhooks/app/scopes_update"
   topics = [ "app/scopes_update" ]
 
+  [[webhooks.subscriptions]]
+  uri = "https://smartstock-orcin-rho.vercel.app/webhooks/app_subscriptions/update"
+  topics = [ "app_subscriptions/update" ]
+
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "read_inventory,read_locations,read_orders,read_products,write_inventory,write_products"
+scopes = "read_inventory,read_locations,read_orders,read_products,write_inventory"
 
 [auth]
 redirect_urls = [ "https://smartstock-orcin-rho.vercel.app/api/auth" ]

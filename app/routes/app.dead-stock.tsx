@@ -3,6 +3,8 @@ import { useLoaderData, useSearchParams } from "react-router";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import { ensureShopExists } from "../services/shop.server";
+import { requirePlanAccess } from "../services/plan.server";
+import { UpgradePrompt } from "../components/UpgradePrompt";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -12,6 +14,18 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const daysParam = Number(url.searchParams.get("days"));
   const minDays =
     [30, 60, 90, 180].includes(daysParam) ? daysParam : shop.deadStockDays;
+
+  const { allowed, currentPlan } = await requirePlanAccess(shop.id, "PRO");
+  if (!allowed) {
+    return {
+      allowed: false as const,
+      currentPlan,
+      records: [],
+      totalTiedUpValue: 0,
+      deadStockDays: shop.deadStockDays,
+      minDays,
+    };
+  }
 
   const records = await prisma.deadStockRecord.findMany({
     where: {
@@ -28,6 +42,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const totalTiedUpValue = records.reduce((sum, r) => sum + r.estimatedValue, 0);
 
   return {
+    allowed: true as const,
+    currentPlan,
     records,
     totalTiedUpValue,
     deadStockDays: shop.deadStockDays,
@@ -36,9 +52,21 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export default function DeadStockPage() {
-  const { records, totalTiedUpValue, deadStockDays, minDays } =
+  const { allowed, currentPlan, records, totalTiedUpValue, deadStockDays, minDays } =
     useLoaderData<typeof loader>();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  if (!allowed) {
+    return (
+      <s-page heading="Dead Stock Detection">
+        <UpgradePrompt
+          featureName="Dead Stock Detection"
+          requiredPlan="PRO"
+          currentPlan={currentPlan}
+        />
+      </s-page>
+    );
+  }
 
   const updateDays = (value: string) => {
     const next = new URLSearchParams(searchParams);

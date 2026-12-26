@@ -4,10 +4,17 @@ import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import { ensureShopExists } from "../services/shop.server";
 import { syncShopOrders } from "../services/analytics.server";
+import { requirePlanAccess } from "../services/plan.server";
+import { UpgradePrompt } from "../components/UpgradePrompt";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const shop = await ensureShopExists(session.shop);
+
+  const { allowed, currentPlan } = await requirePlanAccess(shop.id, "PRO");
+  if (!allowed) {
+    return { allowed: false as const, currentPlan, insights: [] };
+  }
 
   const insights = await prisma.demandInsight.findMany({
     where: { shopId: shop.id },
@@ -19,12 +26,17 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     take: 50,
   });
 
-  return { insights };
+  return { allowed: true as const, currentPlan, insights };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { admin, session } = await authenticate.admin(request);
   const shop = await ensureShopExists(session.shop);
+
+  const { allowed } = await requirePlanAccess(shop.id, "PRO");
+  if (!allowed) {
+    throw new Response("Pro plan required for Demand Insights.", { status: 403 });
+  }
 
   const result = await syncShopOrders(admin, shop.id);
   return { synced: true, ...result };
@@ -42,10 +54,22 @@ function trendTone(trend: string) {
 }
 
 export default function DemandPage() {
-  const { insights } = useLoaderData<typeof loader>();
+  const { allowed, currentPlan, insights } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const isSyncing = navigation.state === "submitting";
+
+  if (!allowed) {
+    return (
+      <s-page heading="Customer Demand Insights">
+        <UpgradePrompt
+          featureName="Customer Demand Insights"
+          requiredPlan="PRO"
+          currentPlan={currentPlan}
+        />
+      </s-page>
+    );
+  }
 
   return (
     <s-page heading="Customer Demand Insights">

@@ -3,10 +3,17 @@ import { useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import { ensureShopExists } from "../services/shop.server";
+import { requirePlanAccess } from "../services/plan.server";
+import { UpgradePrompt } from "../components/UpgradePrompt";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const shop = await ensureShopExists(session.shop);
+
+  const { allowed, currentPlan } = await requirePlanAccess(shop.id, "PRO");
+  if (!allowed) {
+    return { allowed: false as const, currentPlan, movements: [] };
+  }
 
   const movements = await prisma.inventoryMovement.findMany({
     where: {
@@ -24,11 +31,23 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     take: 100,
   });
 
-  return { movements };
+  return { allowed: true as const, currentPlan, movements };
 };
 
 export default function RecentStockPage() {
-  const { movements } = useLoaderData<typeof loader>();
+  const { allowed, currentPlan, movements } = useLoaderData<typeof loader>();
+
+  if (!allowed) {
+    return (
+      <s-page heading="Recently Added Stock">
+        <UpgradePrompt
+          featureName="Recently Added Stock"
+          requiredPlan="PRO"
+          currentPlan={currentPlan}
+        />
+      </s-page>
+    );
+  }
 
   return (
     <s-page heading="Recently Added Stock">
