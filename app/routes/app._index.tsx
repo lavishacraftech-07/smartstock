@@ -278,7 +278,7 @@ export default function SmartStockDashboard() {
             <s-text tone="neutral">
               Last Sync:{" "}
               {lastSyncedAt
-                ? new Date(lastSyncedAt).toLocaleString()
+                ? `${new Date(lastSyncedAt).toISOString().slice(0, 16).replace("T", " ")} UTC`
                 : "Not synced yet — sync your Shopify catalog from the Inventory page."}
             </s-text>
             <s-text tone="neutral">
