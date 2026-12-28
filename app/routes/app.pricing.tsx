@@ -342,10 +342,10 @@ export default function PricingPage() {
               <s-table-header>Feature</s-table-header>
               <s-table-header>Free ($0)</s-table-header>
               <s-table-header>
-                Pro ({interval === "monthly" ? "$19/mo" : "$190/yr"})
+                Pro ({interval === "monthly" ? "$49/mo" : "$490/yr"})
               </s-table-header>
               <s-table-header>
-                Business ({interval === "monthly" ? "$49/mo" : "$490/yr"})
+                Business ({interval === "monthly" ? "$99/mo" : "$990/yr"})
               </s-table-header>
             </s-table-header-row>
             <s-table-body>

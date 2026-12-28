@@ -11,7 +11,7 @@ export function UpgradePrompt({
   requiredPlan,
   currentPlan,
 }: UpgradePromptProps) {
-  const planLabel = requiredPlan === "PRO" ? "Pro ($19/month)" : "Business ($49/month)";
+  const planLabel = requiredPlan === "PRO" ? "Pro ($49/month)" : "Business ($99/month)";
 
   return (
     <s-section heading={`${featureName} — Upgrade Required`}>

@@ -38,8 +38,8 @@ export const PRICING_PLANS: PricingPlan[] = [
   {
     key: "PRO",
     name: "Pro",
-    monthlyPrice: 19,
-    yearlyPrice: 190,
+    monthlyPrice: 49,
+    yearlyPrice: 490,
     description: "Complete visibility for growing Shopify stores.",
     ctaLabel: "Upgrade to Pro",
     recommended: true,
@@ -59,8 +59,8 @@ export const PRICING_PLANS: PricingPlan[] = [
   {
     key: "BUSINESS",
     name: "Business",
-    monthlyPrice: 49,
-    yearlyPrice: 490,
+    monthlyPrice: 99,
+    yearlyPrice: 990,
     description: "Designed for scaling Shopify businesses.",
     ctaLabel: "Upgrade to Business",
     accentColor: "#0284C7",
