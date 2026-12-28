@@ -31,9 +31,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
           ? {
               variant: {
                 OR: [
-                  { sku: { contains: search } },
-                  { title: { contains: search } },
-                  { product: { title: { contains: search } } },
+                  { sku: { contains: search, mode: "insensitive" } },
+                  { title: { contains: search, mode: "insensitive" } },
+                  { product: { title: { contains: search, mode: "insensitive" } } },
                 ],
               },
             }
@@ -163,7 +163,6 @@ export default function InventoryPage() {
               <option value="LOW_STOCK">Low Stock</option>
               <option value="OUT_OF_STOCK">Out of Stock</option>
               <option value="OVERSTOCKED">Overstocked</option>
-              <option value="NOT_TRACKED">Not Tracked</option>
               <option value="NOT_TRACKED">Not Tracked</option>
             </s-select>
 
