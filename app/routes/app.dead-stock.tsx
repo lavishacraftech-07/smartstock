@@ -86,19 +86,32 @@ export default function DeadStockPage() {
 
       <s-section heading="Filter by Inactivity Period">
         <s-box padding="base" borderWidth="base" borderRadius="base">
-          <s-select
-            label="Minimum Days Since Last Sale"
-            value={String(minDays)}
-            onChange={(e: any) => updateDays(e.target.value)}
-          >
-            <option value={String(deadStockDays)}>
-              Default ({deadStockDays} days)
-            </option>
-            <option value="30">30+ days</option>
-            <option value="60">60+ days</option>
-            <option value="90">90+ days</option>
-            <option value="180">180+ days</option>
-          </s-select>
+          <div style={{ display: "flex", flexDirection: "column", gap: "4px", maxWidth: "240px" }}>
+            <label htmlFor="deadstock-days" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+              Minimum Days Since Last Sale
+            </label>
+            <select
+              id="deadstock-days"
+              value={String(minDays)}
+              onChange={(e) => updateDays(e.target.value)}
+              style={{
+                padding: "8px 12px",
+                borderRadius: "8px",
+                border: "1px solid #8c9196",
+                backgroundColor: "#ffffff",
+                fontSize: "0.9rem",
+                cursor: "pointer",
+              }}
+            >
+              <option value={String(deadStockDays)}>
+                Default ({deadStockDays} days)
+              </option>
+              <option value="30">30+ days</option>
+              <option value="60">60+ days</option>
+              <option value="90">90+ days</option>
+              <option value="180">180+ days</option>
+            </select>
+          </div>
         </s-box>
       </s-section>
 

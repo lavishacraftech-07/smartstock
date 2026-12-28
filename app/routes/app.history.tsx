@@ -97,34 +97,60 @@ export default function HistoryPage() {
     <s-page heading="Inventory History">
       <s-section heading="Filter Activity">
         <s-box padding="base" borderWidth="base" borderRadius="base">
-          <s-stack direction="inline" gap="base">
-            <s-select
-              label="Activity Type"
-              value={activityFilter}
-              onChange={(e: any) => updateFilter("activity", e.target.value)}
-            >
-              <option value="ALL">All Activities</option>
-              <option value="STOCK_ADDED">Stock Added</option>
-              <option value="STOCK_REDUCED">Stock Reduced</option>
-              <option value="SALE">Sale</option>
-              <option value="MANUAL_ADJUSTMENT">Manual Adjustment</option>
-              <option value="STATUS_CHANGE">Status Change</option>
-              <option value="SYNC">Shopify Sync</option>
-            </s-select>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+              <label htmlFor="history-activity" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+                Activity Type
+              </label>
+              <select
+                id="history-activity"
+                value={activityFilter}
+                onChange={(e) => updateFilter("activity", e.target.value)}
+                style={{
+                  padding: "8px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid #8c9196",
+                  backgroundColor: "#ffffff",
+                  fontSize: "0.9rem",
+                  cursor: "pointer",
+                }}
+              >
+                <option value="ALL">All Activities</option>
+                <option value="STOCK_ADDED">Stock Added</option>
+                <option value="STOCK_REDUCED">Stock Reduced</option>
+                <option value="SALE">Sale</option>
+                <option value="MANUAL_ADJUSTMENT">Manual Adjustment</option>
+                <option value="STATUS_CHANGE">Status Change</option>
+                <option value="SYNC">Shopify Sync</option>
+              </select>
+            </div>
 
-            <s-select
-              label="Location"
-              value={locationFilter}
-              onChange={(e: any) => updateFilter("location", e.target.value)}
-            >
-              <option value="ALL">All Locations</option>
-              {locations.map((loc) => (
-                <option key={loc.id} value={loc.shopifyLocationId}>
-                  {loc.name}
-                </option>
-              ))}
-            </s-select>
-          </s-stack>
+            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+              <label htmlFor="history-location" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+                Location
+              </label>
+              <select
+                id="history-location"
+                value={locationFilter}
+                onChange={(e) => updateFilter("location", e.target.value)}
+                style={{
+                  padding: "8px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid #8c9196",
+                  backgroundColor: "#ffffff",
+                  fontSize: "0.9rem",
+                  cursor: "pointer",
+                }}
+              >
+                <option value="ALL">All Locations</option>
+                {locations.map((loc) => (
+                  <option key={loc.id} value={loc.shopifyLocationId}>
+                    {loc.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
         </s-box>
       </s-section>
 

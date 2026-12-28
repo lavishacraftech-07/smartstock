@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import {
   Form,
@@ -108,6 +109,7 @@ export default function InventoryPage() {
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [searchInput, setSearchInput] = useState(search);
   const isSyncing = navigation.state === "submitting";
 
   const updateFilter = (key: string, value: string) => {
@@ -142,52 +144,109 @@ export default function InventoryPage() {
 
       <s-section heading="Filter & Search">
         <s-box padding="base" borderWidth="base" borderRadius="base">
-          <s-stack direction="inline" gap="base" alignItems="end">
-            <Form method="get" style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "flex-end" }}>
-              <s-text-field
-                label="Search by product, variant, or SKU"
-                name="q"
-                value={search}
-                placeholder="Search..."
-              />
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "flex-end" }}>
+            <Form
+              method="get"
+              style={{ display: "flex", gap: "8px", alignItems: "flex-end", flex: "1 1 260px" }}
+            >
+              <div style={{ display: "flex", flexDirection: "column", gap: "4px", flex: 1 }}>
+                <label htmlFor="inv-search" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+                  Search by product, variant, or SKU
+                </label>
+                <input
+                  id="inv-search"
+                  type="text"
+                  name="q"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search..."
+                  style={{
+                    padding: "8px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #8c9196",
+                    fontSize: "0.9rem",
+                    width: "100%",
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
               <s-button type="submit">Search</s-button>
             </Form>
 
-            <s-select
-              label="Stock Status"
-              value={statusFilter}
-              onChange={(e: any) => updateFilter("status", e.target.value)}
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="IN_STOCK">In Stock</option>
-              <option value="LOW_STOCK">Low Stock</option>
-              <option value="OUT_OF_STOCK">Out of Stock</option>
-              <option value="OVERSTOCKED">Overstocked</option>
-              <option value="NOT_TRACKED">Not Tracked</option>
-            </s-select>
+            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+              <label htmlFor="inv-status" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+                Stock Status
+              </label>
+              <select
+                id="inv-status"
+                value={statusFilter}
+                onChange={(e) => updateFilter("status", e.target.value)}
+                style={{
+                  padding: "8px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid #8c9196",
+                  backgroundColor: "#ffffff",
+                  fontSize: "0.9rem",
+                  cursor: "pointer",
+                }}
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="IN_STOCK">In Stock</option>
+                <option value="LOW_STOCK">Low Stock</option>
+                <option value="OUT_OF_STOCK">Out of Stock</option>
+                <option value="OVERSTOCKED">Overstocked</option>
+                <option value="NOT_TRACKED">Not Tracked</option>
+              </select>
+            </div>
 
-            <s-select
-              label="Location"
-              value={locationFilter}
-              onChange={(e: any) => updateFilter("location", e.target.value)}
-            >
-              <option value="ALL">All Locations</option>
-              {locations.map((loc) => (
-                <option key={loc.id} value={loc.shopifyLocationId}>
-                  {loc.name}
-                </option>
-              ))}
-            </s-select>
+            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+              <label htmlFor="inv-location" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+                Location
+              </label>
+              <select
+                id="inv-location"
+                value={locationFilter}
+                onChange={(e) => updateFilter("location", e.target.value)}
+                style={{
+                  padding: "8px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid #8c9196",
+                  backgroundColor: "#ffffff",
+                  fontSize: "0.9rem",
+                  cursor: "pointer",
+                }}
+              >
+                <option value="ALL">All Locations</option>
+                {locations.map((loc) => (
+                  <option key={loc.id} value={loc.shopifyLocationId}>
+                    {loc.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            <s-select
-              label="Sort by Quantity"
-              value={sortOrder}
-              onChange={(e: any) => updateFilter("sort", e.target.value)}
-            >
-              <option value="asc">Lowest to Highest</option>
-              <option value="desc">Highest to Lowest</option>
-            </s-select>
-          </s-stack>
+            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+              <label htmlFor="inv-sort" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+                Sort by Quantity
+              </label>
+              <select
+                id="inv-sort"
+                value={sortOrder}
+                onChange={(e) => updateFilter("sort", e.target.value)}
+                style={{
+                  padding: "8px 12px",
+                  borderRadius: "8px",
+                  border: "1px solid #8c9196",
+                  backgroundColor: "#ffffff",
+                  fontSize: "0.9rem",
+                  cursor: "pointer",
+                }}
+              >
+                <option value="asc">Lowest to Highest</option>
+                <option value="desc">Highest to Lowest</option>
+              </select>
+            </div>
+          </div>
         </s-box>
       </s-section>
 
