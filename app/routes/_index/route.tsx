@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect, useLoaderData } from "react-router";
 
@@ -43,6 +43,12 @@ export default function App() {
   const { showForm, connectedShop } = useLoaderData<typeof loader>();
   const [shopInput, setShopInput] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.top !== window.self) {
+      window.location.replace(`/app${window.location.search}`);
+    }
+  }, []);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     const trimmed = shopInput.trim().toLowerCase();
