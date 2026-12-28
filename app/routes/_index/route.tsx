@@ -29,6 +29,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     // Gracefully fall back if database is waking up
   }
 
+  if (installedShop && request.headers.get("sec-fetch-dest") === "iframe") {
+    throw redirect(`/app?shop=${encodeURIComponent(installedShop.shopDomain)}`);
+  }
+
   return {
     showForm: Boolean(login),
     connectedShop: installedShop,
