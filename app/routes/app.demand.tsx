@@ -38,8 +38,16 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     throw new Response("Pro plan required for Demand Insights.", { status: 403 });
   }
 
-  const result = await syncShopOrders(admin, shop.id);
-  return { synced: true, ...result };
+  try {
+    const result = await syncShopOrders(admin, shop.id);
+    return { synced: true, error: null, ...result };
+  } catch (err: any) {
+    return {
+      synced: false,
+      error: err?.message ?? "Failed to sync orders from Shopify.",
+      syncedOrders: 0,
+    };
+  }
 };
 
 function trendTone(trend: string) {
@@ -78,6 +86,12 @@ export default function DemandPage() {
           {isSyncing ? "Syncing Orders..." : "Sync Orders & Recalculate"}
         </s-button>
       </Form>
+
+      {actionData?.error && (
+        <s-banner tone="critical">
+          Order sync failed: {actionData.error}
+        </s-banner>
+      )}
 
       {actionData?.synced && (
         <s-banner tone="success">

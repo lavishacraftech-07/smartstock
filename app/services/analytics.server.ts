@@ -16,6 +16,7 @@ const ORDERS_SYNC_QUERY = `#graphql
           id
           name
           processedAt
+          cancelledAt
           displayFinancialStatus
           displayFulfillmentStatus
           totalPriceSet {
@@ -62,11 +63,15 @@ export async function syncShopOrders(
       variables: { first: 50, after: cursor },
     });
     const json = (await response.json()) as any;
+    if (json.errors?.length) {
+      throw new Error(json.errors.map((e: any) => e.message).join("; "));
+    }
     const ordersData = json.data?.orders;
     if (!ordersData) break;
 
     for (const edge of ordersData.edges ?? []) {
       const o = edge.node;
+      if (o.cancelledAt) continue;
       const totalPrice = parseFloat(o.totalPriceSet?.shopMoney?.amount ?? "0");
       const currency = o.totalPriceSet?.shopMoney?.currencyCode ?? "USD";
 
