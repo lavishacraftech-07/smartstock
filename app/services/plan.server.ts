@@ -12,6 +12,14 @@ const PLAN_RANK: Record<PlanKey, number> = {
  * Defaults to "FREE" when no active subscription exists.
  */
 export async function getShopPlan(shopId: string): Promise<PlanKey> {
+  if (
+    process.env.NODE_ENV !== "production" &&
+    (process.env.SMARTSTOCK_DEV_PLAN === "PRO" ||
+      process.env.SMARTSTOCK_DEV_PLAN === "BUSINESS")
+  ) {
+    return process.env.SMARTSTOCK_DEV_PLAN;
+  }
+
   const active = await prisma.appSubscription.findFirst({
     where: { shopId, status: "ACTIVE" },
     orderBy: { createdAt: "desc" },
