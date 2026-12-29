@@ -13,5 +13,17 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     await db.session.deleteMany({ where: { shop } });
   }
 
+  const shopRecord = await db.shop.findUnique({ where: { shopDomain: shop } });
+  if (shopRecord) {
+    await db.shop.update({
+      where: { id: shopRecord.id },
+      data: { isInstalled: false },
+    });
+    await db.appSubscription.updateMany({
+      where: { shopId: shopRecord.id, status: "ACTIVE" },
+      data: { status: "CANCELLED" },
+    });
+  }
+
   return new Response();
 };

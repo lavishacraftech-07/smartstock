@@ -7,7 +7,7 @@ import { requirePlanAccess } from "../services/plan.server";
 import { UpgradePrompt } from "../components/UpgradePrompt";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   const shop = await ensureShopExists(session.shop);
 
   const url = new URL(request.url);
@@ -15,7 +15,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const minDays =
     [30, 60, 90, 180].includes(daysParam) ? daysParam : shop.deadStockDays;
 
-  const { allowed, currentPlan } = await requirePlanAccess(shop.id, "PRO");
+  const { allowed, currentPlan } = await requirePlanAccess(shop.id, "PRO", admin);
   if (!allowed) {
     return {
       allowed: false as const,

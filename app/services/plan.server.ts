@@ -1,5 +1,10 @@
 import prisma from "../db.server";
 import type { PlanKey } from "../config/plans";
+import { syncActiveSubscriptionFromShopify } from "./billing.server";
+
+interface AdminGraphQLClient {
+  graphql: (query: string, options?: { variables?: Record<string, unknown> }) => Promise<Response>;
+}
 
 const PLAN_RANK: Record<PlanKey, number> = {
   FREE: 0,
@@ -40,8 +45,17 @@ export function hasPlanAccess(
 export async function requirePlanAccess(
   shopId: string,
   requiredPlan: PlanKey,
+  admin?: AdminGraphQLClient,
 ): Promise<{ allowed: boolean; currentPlan: PlanKey }> {
-  const currentPlan = await getShopPlan(shopId);
+  const currentPlan =
+    process.env.NODE_ENV !== "production" &&
+    (process.env.SMARTSTOCK_DEV_PLAN === "PRO" ||
+      process.env.SMARTSTOCK_DEV_PLAN === "BUSINESS")
+      ? process.env.SMARTSTOCK_DEV_PLAN
+      : admin
+        ? await syncActiveSubscriptionFromShopify(admin, shopId)
+        : await getShopPlan(shopId);
+
   return {
     allowed: hasPlanAccess(currentPlan, requiredPlan),
     currentPlan,
