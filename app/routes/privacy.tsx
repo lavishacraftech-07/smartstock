@@ -108,14 +108,26 @@ export default function PrivacyPolicyPage() {
 
         <section style={{ marginBottom: "1.5rem" }}>
           <h2 style={{ fontSize: "1.15rem", color: "#172554", marginBottom: "0.5rem" }}>
-            4. Data Retention &amp; GDPR Compliance
+            4. Data Retention, Consent &amp; GDPR Compliance
           </h2>
           <p style={{ color: "#475569", lineHeight: 1.65 }}>
-            SmartStock implements Shopify&apos;s mandatory privacy webhooks
-            (<code>customers/data_request</code>, <code>customers/redact</code>,
-            and <code>shop/redact</code>). When you uninstall SmartStock or
-            request shop data deletion, your store&apos;s sessions and synchronized
-            inventory records are removed.
+            Synchronized product, inventory, and order records are retained only
+            while SmartStock is installed on your store. SmartStock does not
+            collect customer PII or share data with third parties for marketing
+            or advertising. SmartStock implements Shopify&apos;s mandatory
+            privacy webhooks (<code>customers/data_request</code>,{" "}
+            <code>customers/redact</code>, and <code>shop/redact</code>): upon
+            receiving <code>shop/redact</code>, all <code>Shop</code>,{" "}
+            <code>Order</code>, <code>OrderItem</code>,{" "}
+            <code>InventoryRecord</code>, and <code>Session</code> records for
+            your store are permanently deleted.
+          </p>
+          <p style={{ color: "#475569", lineHeight: 1.65 }}>
+            Merchants can also review our{" "}
+            <a href="/dpa" style={{ color: "#047857", fontWeight: 600 }}>
+              Merchant Data Processing Agreement (DPA)
+            </a>
+            .
           </p>
         </section>
 
