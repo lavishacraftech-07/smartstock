@@ -1,11 +1,20 @@
 import { useEffect, useState } from "react";
-import type { LoaderFunctionArgs } from "react-router";
-import { redirect, useLoaderData } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { redirect, useActionData, useLoaderData } from "react-router";
 
 import { login } from "../../shopify.server";
 import prisma from "../../db.server";
 
 import styles from "./styles.module.css";
+
+export const action = async ({ request }: ActionFunctionArgs) => {
+  const result = await login(request);
+  return {
+    error: result
+      ? "Shopify could not start the login process. Check your .myshopify.com domain and try again."
+      : null,
+  };
+};
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
@@ -41,6 +50,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export default function App() {
   const { showForm, connectedShop } = useLoaderData<typeof loader>();
+  const actionData = useActionData<typeof action>();
   const [shopInput, setShopInput] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -117,7 +127,6 @@ export default function App() {
             <form
               className={styles.form}
               method="post"
-              action="/auth/login"
               onSubmit={handleSubmit}
             >
               <label className={styles.label}>
@@ -147,8 +156,10 @@ export default function App() {
                     required
                   />
                 </div>
-                {validationError ? (
-                  <span className={styles.errorText}>{validationError}</span>
+                {validationError || actionData?.error ? (
+                  <span className={styles.errorText}>
+                    {validationError || actionData?.error}
+                  </span>
                 ) : (
                   <span className={styles.hint}>
                     Enter your <code>.myshopify.com</code> domain to launch SmartStock
