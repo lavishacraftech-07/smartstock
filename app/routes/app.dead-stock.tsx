@@ -169,7 +169,7 @@ export default function DeadStockPage() {
                     <s-table-cell>${r.estimatedValue.toFixed(2)}</s-table-cell>
                     <s-table-cell>
                       {r.lastSaleDate
-                        ? new Date(r.lastSaleDate).toLocaleDateString()
+                        ? new Date(r.lastSaleDate).toISOString().slice(0, 10)
                         : "No recent sales"}
                     </s-table-cell>
                     <s-table-cell>

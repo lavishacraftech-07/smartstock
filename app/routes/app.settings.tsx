@@ -145,7 +145,7 @@ export default function SettingsPage() {
             <s-text tone="neutral">
               Last Synced:{" "}
               {shop.lastSyncedAt
-                ? new Date(shop.lastSyncedAt).toLocaleString()
+                ? `${new Date(shop.lastSyncedAt).toISOString().slice(0, 16).replace("T", " ")} UTC`
                 : "Never"}
             </s-text>
           </s-stack>

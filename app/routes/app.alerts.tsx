@@ -260,7 +260,7 @@ export default function AlertsPage() {
                       </s-badge>
                     </s-table-cell>
                     <s-table-cell>
-                      {new Date(alert.createdAt).toLocaleString()}
+                      {new Date(alert.createdAt).toISOString().slice(0, 16).replace("T", " ")} UTC
                     </s-table-cell>
                     <s-table-cell>
                       <Form method="post">

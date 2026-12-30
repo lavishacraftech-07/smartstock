@@ -197,7 +197,7 @@ export default function HistoryPage() {
                     <s-table-cell>{m.newQuantity}</s-table-cell>
                     <s-table-cell>{m.note ?? "—"}</s-table-cell>
                     <s-table-cell>
-                      {new Date(m.createdAt).toLocaleString()}
+                      {new Date(m.createdAt).toISOString().slice(0, 16).replace("T", " ")} UTC
                     </s-table-cell>
                   </s-table-row>
                 ))}
