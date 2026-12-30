@@ -127,6 +127,7 @@ export default function App() {
             <form
               className={styles.form}
               method="post"
+              action="/auth/login"
               onSubmit={handleSubmit}
             >
               <label className={styles.label}>
